@@ -62,7 +62,8 @@ def prepare_data_task():
 
 @task(name="Entraînement du modèle")
 def train_model_task(data):
-    return train_model(data)
+    X_train, _, y_train, _ = data
+    return train_model(X_train, y_train)
 
 
 @task(name="Sauvegarder le modèle")
@@ -116,13 +117,36 @@ def all_flow():
 
 
 # --- ÉTAPE 3 : Lancement via arguments CLI ---
+
+@task(name="Demarrer l'API FastAPI")
+def start_api_task():
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "uvicorn",
+            "app:app",
+            "--host",
+            "0.0.0.0",
+            "--port",
+            "8000",
+        ],
+        check=True,
+    )
+
+
+@flow(name="api")
+def api_flow():
+    start_api_task()
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Exécution des flows Prefect MLOps")
     parser.add_argument(
         "--flow",
         type=str,
         required=True,
-        choices=["all", "train", "entrainement", "evaluate", "code"],
+        choices=["all", "train", "entrainement", "evaluate", "code", "api"],
         help="Nom du flow à exécuter",
     )
     args = parser.parse_args()
@@ -135,3 +159,5 @@ if __name__ == "__main__":
         evaluate_flow()
     elif args.flow == "code":
         code_flow()
+    elif args.flow == "api":
+        api_flow()

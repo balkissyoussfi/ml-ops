@@ -86,3 +86,29 @@ def load_model(path="classifier.joblib"):
     if not os.path.exists(path):
         raise FileNotFoundError(f"Modèle introuvable : {path} (lancez d'abord --train)")
     return joblib.load(path)
+
+
+GENDER_MAP = {"Female": 0, "Male": 1}
+
+
+def predict(model, features):
+    """Predit le churn a partir d'un dictionnaire de caracteristiques.
+
+    Args:
+        model: modele entraine (RandomForestClassifier).
+        features (dict): CreditScore, Gender, Age, Tenure, Balance,
+            NumOfProducts, HasCrCard, IsActiveMember, EstimatedSalary.
+
+    Returns:
+        int: 0 (reste) ou 1 (part).
+    """
+    data = dict(features)
+    if isinstance(data.get("Gender"), str):
+        if data["Gender"] not in GENDER_MAP:
+            raise ValueError("Gender doit etre 'Female' ou 'Male'")
+        data["Gender"] = GENDER_MAP[data["Gender"]]
+
+    df = pd.DataFrame([data])
+    # Meme ordre de colonnes qu'a l'entrainement
+    df = df[list(model.feature_names_in_)]
+    return int(model.predict(df)[0])
